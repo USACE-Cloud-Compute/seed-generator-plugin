@@ -1,0 +1,13 @@
+{
+    "stores": [
+        {"name": "local", "store_type": "FS", "params": {"root": "/model"}}
+    ],
+    "inputs": [{"name": "seedgenerator", "store_name": "local", "paths": {"default": "inputs/model.json"}}],
+    "outputs": [{"name": "seeds", "store_name": "local", "paths": {"default": "output/realization-seed-generation-{ENV::CC_EVENT_IDENTIFIER}.json"}}],
+    "actions": [
+        {
+            "name": "realization-seed-generation",
+            "type": "realization-seed-generation"
+        }
+    ]
+}

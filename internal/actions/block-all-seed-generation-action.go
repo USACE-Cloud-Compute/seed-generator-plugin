@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"log"
+	"fmt"
 
 	"github.com/usace-cloud-compute/cc-go-sdk"
 	. "github.com/usace-cloud-compute/seed-generator/internal/compute"
@@ -26,32 +26,36 @@ func (bas *BlockAllSeedGenerationAction) Run() error {
 	action := bas.Action
 	pm := bas.PluginManager
 
-	var eventGeneratorModel BlockModel
-	eventGeneratorModel.InitialEventSeed = action.Attributes.GetInt64OrFail("initial_event_seed")
-	eventGeneratorModel.InitialRealizationSeed = action.Attributes.GetInt64OrFail("initial_realization_seed")
-	plugins, err := action.Attributes.GetStringSlice("plugins")
-
+	eventGeneratorModel, err := blockModelFromAttributes(action.Attributes)
 	if err != nil {
 		return err
 	}
-	eventGeneratorModel.Plugins = plugins
+	plugins := eventGeneratorModel.Plugins
 	var blocks []Block
-	block_name := action.Attributes.GetStringOrFail("block_dataset_name")
-	blockStoreType := action.Attributes.GetStringOrFail("block_store_type")
-	seed_name := action.Attributes.GetStringOrFail("seed_dataset_name")
-	seedStoreType := action.Attributes.GetStringOrFail("seed_store_type")
+	block_name, err := action.Attributes.GetString("block_dataset_name")
+	if err != nil {
+		return fmt.Errorf("invalid block_dataset_name")
+	}
+	blockStoreType, err := action.Attributes.GetString("block_store_type")
+	if err != nil {
+		return fmt.Errorf("invalid block_store_type")
+	}
+	seed_name, err := action.Attributes.GetString("seed_dataset_name")
+	if err != nil {
+		return fmt.Errorf("invalid seed_dataset_name")
+	}
+	seedStoreType, err := action.Attributes.GetString("seed_store_type")
+	if err != nil {
+		return fmt.Errorf("invalid seed_store_type")
+	}
 	if blockStoreType == "eventstore" {
 		recordset, err := cc.NewEventStoreRecordset(pm, &blocks, "eventstore", block_name)
 		if err != nil {
-			log.Fatal(err)
-		}
-		//err = recordset.Create()
-		if err != nil {
-			log.Fatal(err)
+			return fmt.Errorf("open block recordset: %w", err)
 		}
 		arrayResult, err := recordset.Read()
 		if err != nil {
-			log.Fatal(err)
+			return fmt.Errorf("read block recordset: %w", err)
 		}
 
 		for i := 0; i < arrayResult.Size(); i++ {

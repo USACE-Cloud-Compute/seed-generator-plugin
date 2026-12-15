@@ -1,148 +1,69 @@
-# Seed Generator
+# Seed Generator (Plugin)
 
-For simulations that contain a nested loop for natural variability and knowledge uncertainty there is a need for seeds for realization and events. For simulations that also include multiple events for a synthetic year, each event is further associated with a "block" or synthetic year which has a conisistent seed. The realization seed is held constant across a realization, and the block or synthetic year seed is held constant across a block or synthetic year.
+Seed Generator assigns reproducible random seeds to plugins in a stochastic simulation.
+Events in a block share a block seed, and blocks in a realization share a realization seed.
 
-The seed generator plugin defines the reproducable seeds for stochasic simulation realizations and blocks 
+## Run locally with Docker
 
-## Seed Generator Image
-The current image is in the usace cloud compute ghcr at: `ghcr.io/usace-cloud-compute/seed-generator-plugin:latest`.
+Build the local image from the repository root, then mount the [examples](examples) directory as `/model`.
+These commands work in PowerShell or Bash with Docker running Linux containers.
+The examples need no cloud credentials or network access at runtime.
 
-## Resource Requirements
-The seed generate requires little in the way of resources:
-  - vCPU: 1 or 2
-  - Memory: >1GB
+```bash
+docker build -t seed-generator-plugin:v0.0.1 .
+cd examples
+docker run --rm --env-file .env-mnt -v "${PWD}:/model" seed-generator-plugin:v0.0.1
+```
 
-## Actions and Action documentation
-  - [Block All Seed Generation](./internal/actions/block-all-seed-generation-action.md): generate seeds for compute runs the follow a realization/block structure
-  - [Block Event Seed Generation](./internal/actions/block-event-seed-generation-action.md): generate seeds for an events structure
-  - [Block Generation](./internal/actions/block-generation-action.md): generate blocks of events
-  - [Realization Seed Generation](./internal/actions/realization-seed-generation-action.md): generate seeds for compute realizations
+Open `output/block-generation-fixed-length.json`.
+You should see two blocks covering events 1–2 and 3–4.
+If Linux reports a permission error, add `--user "$(id -u):$(id -g)"` after `docker run` in Bash so the container can write to your checkout.
 
-## Running
-To run the seed generator, the you will need to perform the following:
-  - Create a `plugin-manifest` this is used to `register` the seed-generator with your compute provider.  Note that if you have already registered the seed-generator in your environment, you will not need to do so again.
-    - sample seed generator plugin manifests can be referenced from the following:
-      - AWS Batch...
-      - Local Docker...    
+## Choose actions
 
-## Plugin Manifests
-Detailed descriptions for the plugin manifest configuration are provided below.  The following fields are required:
-  - `name`: the required name represents the name that this plugin will be registered under.  In AWS batch is is effectevely the `job-description` name.
-  - `image_and_tag`: the required container repository referecne for the image you would like to run.  Currently that is: `ghcr.io/usace-cloud-compute/seed-generator-plugin:latest`
-  - `description`: an optional description for the registered plugin
-  - `compute_environment`: the compute resource requirements
-    - `vcpu`: 1 vcpu is adequate for this plugin
-    - `memory`: 1GB or less is ok for this plugin
-    - `extraHosts`: if you are running using the Docker provider on a local system, you might need to set an extra host.  This is not necessary on windows or osx, but might be on a local linux system
-  - `environment`: environment variables necessary to run the image.  Fro the seed generator, you will need two sets of environment variables:
-    - `cloud compute storage`: environment variables for the cloud compute sdk to retrieve payloads from cloud compute storage
-    - `data storage`: environment variabled necessary to connect, read, and write to the data store
-  - `credentials`:
-    - sets of credentials for the clouyd compute storagte and data storege.  Credentials are managed in the compute provider credential management system, for example AWS Secrets manager for Amazon.
+Stay in `examples` and run any of these commands independently.
+Each overrides only the payload selected by [`.env-mnt`](examples/.env-mnt).
 
-  - #### Seed Generator Local Docker Plugin Manifest using local minio to emulate S3 storage
-    ```json
-    {
-        "name":"FFRD-SEED-GENERATOR",
-        "image_and_tag":"ghcr.io/usace-cloud-compute/seed-generator-plugin:latest",
-        "description":"Seed Generator",
-        "compute_environment":{
-            "vcpu":"1",
-            "memory":"1000"
-        },
-        "environment":[
-            {
-                "name":  "CC_AWS_DEFAULT_REGION",
-                "value": "us-east-1"
-            },
-            {
-                "name":  "CC_AWS_S3_BUCKET",
-                "value": "ccstore"
-            },
-            {
-                "name":  "CC_AWS_ENDPOINT",
-                "value": "http://host.docker.internal:9000"
-            },
-            {
-                "name":  "FFRD_AWS_DEFAULT_REGION",
-                "value": "us-east-1"
-            },
-            {
-                "name":  "FFRD_AWS_S3_BUCKET",
-                "value": "project-data"
-            },
-            {
-                "name":  "FFRD_AWS_ENDPOINT",
-                "value": "http://host.docker.internal:9000"
-            }
-        ],
-        "credentials":[
-            {
-                "name":  "CC_AWS_ACCESS_KEY_ID",
-                "value": "secretsmanager:AWS_ACCESS_KEY_ID::"
-            },
-            {
-                "name":  "CC_AWS_SECRET_ACCESS_KEY",
-                "value": "secretsmanager:AWS_SECRET_ACCESS_KEY::"
-            },
-            {
-                "name":  "FFRD_AWS_ACCESS_KEY_ID",
-                "value": "secretsmanager:AWS_ACCESS_KEY_ID::"
-            },
-            {
-                "name":  "FFRD_AWS_SECRET_ACCESS_KEY",
-                "value": "secretsmanager:AWS_SECRET_ACCESS_KEY::"
-            }
-        ]
-    }
-    ```
+```bash
+docker run --rm --env-file .env-mnt -e CC_PAYLOAD_ID=block-generation -v "${PWD}:/model" seed-generator-plugin:v0.0.1
+docker run --rm --env-file .env-mnt -e CC_PAYLOAD_ID=block-all-seed-generation -v "${PWD}:/model" seed-generator-plugin:v0.0.1
+docker run --rm --env-file .env-mnt -e CC_PAYLOAD_ID=block-event-seed-generation -v "${PWD}:/model" seed-generator-plugin:v0.0.1
+docker run --rm --env-file .env-mnt -e CC_PAYLOAD_ID=realization-seed-generation -v "${PWD}:/model" seed-generator-plugin:v0.0.1
+```
 
-    - #### Seed Generator AWS Batch Plugin Manifest
-    ```json
-    {
-        "name":"FFRD-SEED-GENERATOR",
-        "image_and_tag":"ghcr.io/usace-cloud-compute/seed-generator-plugin:latest",
-        "description":"Seed Generator",
-        "compute_environment":{
-            "vcpu":"1",
-            "memory":"1000",
-            "extraHosts": ["host.docker.internal:host-gateway"]
-        },
-        "environment":[
-            {
-                "name":  "CC_AWS_DEFAULT_REGION",
-                "value": "us-east-1"
-            },
-            {
-                "name":  "CC_AWS_S3_BUCKET",
-                "value": "ccstore"
-            },
-            {
-                "name":  "FFRD_AWS_DEFAULT_REGION",
-                "value": "us-east-1"
-            },
-            {
-                "name":  "FFRD_AWS_S3_BUCKET",
-                "value": "project-data"
-            }
-        ],
-        "credentials":[
-            {
-                "name":  "CC_AWS_ACCESS_KEY_ID",
-                "value": "arn:aws-us:secretsmanager:us-east-1:012345687:secret:prod/CloudCompute/S3-gggg:AWS_ACCESS_KEY_ID::"
-            },
-            {
-                "name":  "CC_AWS_SECRET_ACCESS_KEY",
-                "value": "arn:aws-us:secretsmanager:us-east-1:012345687:secret:prod/CloudCompute/S3-gggg:AWS_ACCESS_KEY_ID::"
-            },
-            {
-                "name":  "FFRD_AWS_ACCESS_KEY_ID",
-                "value": "arn:aws-us:secretsmanager:us-east-1:012345687:secret:prod/CloudCompute/S3-gggg:AWS_ACCESS_KEY_ID::"
-            },
-            {
-                "name":  "FFRD_AWS_SECRET_ACCESS_KEY",
-                "value": "arn:aws-us:secretsmanager:us-east-1:012345687:secret:prod/CloudCompute/S3-gggg:AWS_ACCESS_KEY_ID::"
-            }
-        ]
-    }
-    ```
+| Payload | Input | Result in `output/` |
+| --- | --- | --- |
+| [block-generation-fixed-length](examples/block-generation-fixed-length/payload) | Counts in payload | `block-generation-fixed-length.json` — two fixed blocks |
+| [block-generation](examples/block-generation/payload) | Counts and seed in payload | `block-generation.json` — two variable blocks covering five events |
+| [block-all-seed-generation](examples/block-all-seed-generation/payload) | [Blocks](examples/inputs/blocks.json) | `block-all-seed-generation.json` — four seed sets in event order |
+| [block-event-seed-generation](examples/block-event-seed-generation/payload) | [Blocks](examples/inputs/blocks.json) and event ID | `block-event-seed-generation-1.json` — one seed set for event 1 |
+| [realization-seed-generation](examples/realization-seed-generation/payload) | [Model](examples/inputs/model.json) and event ID | `realization-seed-generation-1.json` — one seed set for event 1 |
+
+The filesystem store (`CC_STORE_TYPE=FS`) reads `$CC_FSB_ROOT_PATH/$CC_PAYLOAD_ID/payload`.
+Each extensionless `payload` file contains JSON.
+The local DataStore resolves input and output paths relative to `/model`.
+The two single-event examples use `CC_EVENT_IDENTIFIER=1` for both the event and the filename.
+Add `-e CC_EVENT_IDENTIFIER=3` before the image tag to process event 3.
+Rerunning the same example replaces its output.
+
+For a given plugin, inspect `event_seed`, `block_seed` and `realization_seed` under `seeds.demo`.
+Keep the same action, image, initial seeds, block order and plugin order to reproduce a run.
+Bulk and single-event actions [advance the random streams differently](internal/compute/seed-generator-model.go).
+
+## Action reference
+
+The SDK executes actions in payload order.
+Each sample uses a single action with matching `name` and `type`.
+See the guides for [block generation](internal/actions/block-generation-action.md), [all events](internal/actions/block-all-seed-generation-action.md), [one block event](internal/actions/block-event-seed-generation-action.md) and [realization seeds](internal/actions/realization-seed-generation-action.md).
+
+## Sizing
+
+The model runs serially.
+Both block readers load all blocks into memory, and bulk generation retains one seed set per event per plugin.
+Measure peak memory and CPU with representative inputs before scaling up.
+
+## Development
+
+The [Dockerfile](Dockerfile) builds with Go 1.27.5 on Ubuntu 24.04 and runs the static binary as UID 65532 on `scratch`.
+The module requires Go 1.26.0 or later.
+See [Contributing](CONTRIBUTING.md) for build and test commands, the [standards guide](standards.md) for review criteria and the [MIT license](LICENSE) for reuse.

@@ -3,6 +3,7 @@ package actions
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strconv"
 
 	"github.com/usace-cloud-compute/cc-go-sdk"
@@ -21,17 +22,30 @@ type BlockEventSeedGenerationAction struct {
 	cc.ActionRunnerBase
 }
 
+// Return configuration errors to the plugin logger instead of exiting inside the SDK.
+func blockModelFromAttributes(attrs cc.PayloadAttributes) (BlockModel, error) {
+	event, err := attrs.GetInt64("initial_event_seed")
+	if err != nil {
+		return BlockModel{}, errors.New("invalid initial_event_seed")
+	}
+	realization, err := attrs.GetInt64("initial_realization_seed")
+	if err != nil {
+		return BlockModel{}, errors.New("invalid initial_realization_seed")
+	}
+	plugins, err := attrs.GetStringSlice("plugins")
+	if err != nil {
+		return BlockModel{}, err
+	}
+	return BlockModel{InitialEventSeed: event, InitialRealizationSeed: realization, Plugins: plugins}, nil
+}
+
 func (bsg *BlockEventSeedGenerationAction) Run() error {
 	action := bsg.Action
 	pm := bsg.PluginManager
-	var eventGeneratorModel BlockModel
-	eventGeneratorModel.InitialEventSeed = action.Attributes.GetInt64OrFail("initial_event_seed")
-	eventGeneratorModel.InitialRealizationSeed = action.Attributes.GetInt64OrFail("initial_realization_seed")
-	plugins, err := action.Attributes.GetStringSlice("plugins")
+	eventGeneratorModel, err := blockModelFromAttributes(action.Attributes)
 	if err != nil {
 		return err
 	}
-	eventGeneratorModel.Plugins = plugins
 	blockreader, err := action.IOManager.GetReader(cc.DataSourceOpInput{
 		DataSourceName: "blockfile",
 		PathKey:        "default",

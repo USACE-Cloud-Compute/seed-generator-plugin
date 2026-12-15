@@ -7,8 +7,8 @@ The Block Generation Action is responsible for creating synthetic event data blo
 ## Implementation Details
 
 The action implements the `cc.ActionRunner` interface and uses a `BlockGenerator` to create event data blocks. It supports two modes:
-1. Standard block generation with variable block lengths
-2. Fixed-length block generation with predetermined block sizes
+1. `block-generation` samples Poisson block lengths.
+2. `block-generation-fixed-length` uses `target_events_per_block` exactly and ignores `seed`.
 
 The generated blocks are either stored in an event store or written to a data source, depending on the configuration.
 
@@ -35,12 +35,12 @@ No specific environment variables required.
 
 | Attribute | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `target_total_events` | int64 | Yes | Total number of events to generate |
+| `target_total_events` | int64 | Yes | Minimum count, rounded up to a complete realization |
 | `blocks_per_realization` | int32 | Yes | Number of blocks per realization |
 | `target_events_per_block` | int32 | Yes | Target number of events per block |
 | `seed` | int64 | No | Random seed for reproducible results (default: 1234) |
 | `outputdataset_name` | string | Yes | Name of the output dataset |
-| `store_type` | string | Yes | Storage type ("eventstore" or other) |
+| `store_type` | string | Yes | Use `file` for JSON output |
 
 
 ### Global
@@ -57,36 +57,12 @@ No explicit inputs required beyond the action attributes.
 No input data sources required.
 
 ## Output Configuration
-- **blocks**: Seeds are written to an **event** store or a **Data Source** file resource depending on the configuration. 
-  - **event store**: When event store is configured the seeds will be written to the store as a multi-dimensional dense array (refer to event store documentation for additional details) using the `outputdataset_name` for the array name.
-  - **Data Source**: When a data source is configured for the output, a Data Source configuration must be included in the configuration with the name of the data source being the same as `outputdataset_name` and including a path with a key value of **default**   
+Use `outputdataset_name` for the event store recordset or the payload output DataSource with path key `default`.
 
-## Configuration Examples
+## Run locally
 
-### Standard Block Generation
-
-```json
-{
-  "name": "block-generation",
-  "attributes": {
-    "target_total_events": 5000,
-    "blocks_per_realization": 5,
-    "target_events_per_block": 1000,
-    "seed": 42,
-    "outputdataset_name": "standard-blocks",
-    "store_type": "eventstore"
-  }
-  "outputs": [
-    {
-      "name": "blocks.json",
-      "paths": {
-        "default": "conformance/simulations/blocks.json"
-      },
-      "store_name": "FFRD"
-    }
-  ]
-}
-```
+Follow the [Docker quick start](../../README.md#run-locally-with-docker) and select the [block-generation payload](../../examples/block-generation/payload).
+The [fixed-length payload](../../examples/block-generation-fixed-length/payload) uses the same attributes with a constant block size.
 
 ## Outputs
 
@@ -107,7 +83,3 @@ JSON array of block objects.
 
 ## Error Handling
 Errors are logged to the compute environment and processing will stop on error
-
-## Usage Notes
-- For large datasets, consider using eventstore for better performance and memory management
-- Event Stores are considered experimental and might change in the future
