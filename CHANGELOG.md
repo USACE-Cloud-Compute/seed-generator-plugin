@@ -4,6 +4,7 @@
 
 ### Added
 
+- Pull requests now test all five example actions twice against fixed outputs, both locally and in the production Docker image.
 - One local Docker environment file, five standalone action payloads and contributor instructions.
 - Set `CC_LOGGING_LEVEL` to control log verbosity. The default is `INFO`.
 
@@ -16,4 +17,5 @@
 
 ### Fixed
 
+- Replaced the test that wrote to a missing fixture directory with checks for realization boundaries and seed grouping.
 - Corrected action configuration examples and seed output descriptions.
