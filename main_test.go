@@ -22,6 +22,9 @@ func TestPluginLogs(t *testing.T) {
 	}{
 		{"success", `{"actions":[]}`, "", 0, []string{"Seed Generator", "Finished"}},
 		{"missing payload", "", "ERROR", 1, []string{"unable to initialize the CC plugin manager"}},
+		{"malformed payload", `{"actions":`, "ERROR", 1, []string{"unable to initialize the CC plugin manager"}},
+		{"unsupported store", `{"stores":[{"name":"missing","store_type":"UNKNOWN"}]}`, "ERROR", 1, []string{"unable to initialize the CC plugin manager"}},
+		{"missing input", `{"actions":[{"name":"realization-seed-generation"}],"outputs":[{"name":"seeds"}]}`, "ERROR", 1, []string{"Error running actions"}},
 		{"missing attribute", `{"actions":[{"name":"block-generation"}]}`, "WARN", 1, []string{"Error running actions"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
