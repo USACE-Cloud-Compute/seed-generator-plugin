@@ -1,21 +1,25 @@
 FROM golang:1.27.5 AS toolchain
 
-FROM ubuntu:24.04 AS dev
+FROM ubuntu:24.04 AS builder
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git make \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=toolchain /usr/local/go /usr/local/go
-ENV PATH="/usr/local/go/bin:${PATH}" \
+ENV GOROOT=/usr/local/go \
+    GOPATH=/go \
     GOTOOLCHAIN=local \
     CGO_ENABLED=0
+ENV PATH="${GOROOT}/bin:${GOPATH}/bin:${PATH}"
 
-FROM dev AS builder
 WORKDIR /src
-COPY go.mod go.sum Makefile main*.go ./
+COPY go.mod go.sum ./
+RUN go version && go mod download && go mod verify
+
+COPY Makefile main*.go ./
 COPY internal/ internal/
-ARG VCS_REF
-RUN --mount=type=bind,target=/context \
-    GOFLAGS="-mod=readonly -trimpath" make build GIT="git -c safe.directory=/context -C /context" \
+ARG VERSION=dev
+ARG VCS_REF=unknown
+RUN --network=none GOFLAGS="-mod=readonly -trimpath" make build VERSION="$VERSION" COMMIT="$VCS_REF" \
     && printf '%s\n' '{"stores":[],"inputs":[],"outputs":[],"actions":[]}' > /payload
 
 # Start the actual binary without a shell, shared libraries or cloud credentials.
