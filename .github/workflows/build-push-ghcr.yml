@@ -25,12 +25,10 @@ jobs:
             runs_on: ubuntu-latest
             platforms: linux/amd64
             suffix: amd64
-            dockerfile: Dockerfile
           - arch: arm64
             runs_on: ubuntu-24.04-arm
             platforms: linux/arm64
             suffix: arm64
-            dockerfile: Dockerfile
     runs-on: ${{ matrix.runs_on }}
     outputs:
       digest: ${{ steps.build.outputs.digest }}
@@ -77,8 +75,11 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ${{ matrix.dockerfile }}
-          build-args: TARGETARCH=${{ matrix.suffix}}
+          file: Dockerfile.prod
+          pull: true
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            VCS_REF=${{ github.sha }}
           platforms: ${{ matrix.platforms }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}

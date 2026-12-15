@@ -10,7 +10,7 @@ These commands work in PowerShell or Bash with Docker running Linux containers.
 The examples need no cloud credentials or network access at runtime.
 
 ```bash
-docker build -t seed-generator-plugin:v0.0.1 .
+docker build --pull -f Dockerfile.prod --build-arg VERSION=v0.0.1 -t seed-generator-plugin:v0.0.1 .
 cd examples
 docker run --rm --env-file .env-mnt -v "${PWD}:/model" seed-generator-plugin:v0.0.1
 ```
@@ -64,6 +64,18 @@ Measure peak memory and CPU with representative inputs before scaling up.
 
 ## Development
 
-The [Dockerfile](Dockerfile) builds with Go 1.27.5 on Ubuntu 24.04 and runs the static binary as UID 65532 on `scratch`.
+Open the repository in a Dev Container or use [Dockerfile.dev](Dockerfile.dev) directly from the repository root.
+
+```bash
+docker build --pull -f Dockerfile.dev -t seed-generator-plugin:dev .
+docker run --rm -it -v "${PWD}:/workspace" seed-generator-plugin:dev
+```
+
+Run `make build` inside the container.
+Both builds install Go 1.27.5 on Ubuntu 24.04 with `GOROOT=/usr/local/go` and `GOPATH=/go`.
+[Dockerfile.prod](Dockerfile.prod) fetches and verifies modules before compiling offline.
+It requires the source tree and network access for dependencies, with no host Go toolchain, Git history or development image required.
+Release builds supply `VERSION` and `VCS_REF` for startup logs.
+The production image runs the static binary as UID 65532 on `scratch`.
 The module requires Go 1.26.0 or later.
 See [Contributing](CONTRIBUTING.md) for build and test commands, the [standards guide](standards.md) for review criteria and the [MIT license](LICENSE) for reuse.

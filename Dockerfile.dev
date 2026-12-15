@@ -1,0 +1,16 @@
+FROM golang:1.27.5 AS toolchain
+
+FROM ubuntu:24.04 AS dev
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git make \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=toolchain /usr/local/go /usr/local/go
+ENV GOROOT=/usr/local/go \
+    GOPATH=/go \
+    GOTOOLCHAIN=local \
+    CGO_ENABLED=0
+ENV PATH="${GOROOT}/bin:${GOPATH}/bin:${PATH}"
+
+WORKDIR /workspace
+RUN go version && git --version && make --version
+CMD ["/bin/bash"]
