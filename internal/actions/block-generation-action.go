@@ -32,11 +32,27 @@ func (bga *BlockGenerationAction) Run() error {
 		fixedLength = true
 	}
 
+	total, err := action.Attributes.GetInt64("target_total_events")
+	if err != nil {
+		return fmt.Errorf("invalid target_total_events")
+	}
+	perRealization, err := action.Attributes.GetInt("blocks_per_realization")
+	if err != nil {
+		return fmt.Errorf("invalid blocks_per_realization")
+	}
+	perBlock, err := action.Attributes.GetInt("target_events_per_block")
+	if err != nil {
+		return fmt.Errorf("invalid target_events_per_block")
+	}
+	seed, err := action.Attributes.GetInt64("seed")
+	if err != nil {
+		seed = defaultSeed
+	}
 	blockGenerator := BlockGenerator{
-		TargetTotalEvents:    action.Attributes.GetInt64OrFail("target_total_events"),
-		BlocksPerRealization: action.Attributes.GetIntOrFail("blocks_per_realization"),
-		TargetEventsPerBlock: action.Attributes.GetIntOrFail("target_events_per_block"),
-		Seed:                 action.Attributes.GetInt64OrDefault("seed", defaultSeed),
+		TargetTotalEvents:    total,
+		BlocksPerRealization: perRealization,
+		TargetEventsPerBlock: perBlock,
+		Seed:                 seed,
 	}
 
 	var blocks []Block
@@ -50,23 +66,26 @@ func (bga *BlockGenerationAction) Run() error {
 	if err != nil {
 		return fmt.Errorf("could not encode blocks, %v", err)
 	}
-	outputDataset_name := action.Attributes.GetStringOrFail("outputdataset_name")
-	storeType := action.Attributes.GetStringOrFail("store_type")
+	outputDataset_name, err := action.Attributes.GetString("outputdataset_name")
+	if err != nil {
+		return fmt.Errorf("invalid outputdataset_name")
+	}
+	storeType, err := action.Attributes.GetString("store_type")
+	if err != nil {
+		return fmt.Errorf("invalid store_type")
+	}
 	if storeType == "eventstore" {
 		recordset, err := cc.NewEventStoreRecordset(pm, &blocks, "eventstore", outputDataset_name)
 		if err != nil {
-			bga.Log("failed to get a new event store recordset", "error", err)
-			return err
+			return fmt.Errorf("open block recordset: %w", err)
 		}
 		err = recordset.Create()
 		if err != nil {
-			bga.Log("failed to create the new event store recordset", "error", err)
-			return err
+			return fmt.Errorf("create block recordset: %w", err)
 		}
 		err = recordset.Write(&blocks)
 		if err != nil {
-			bga.Log("failed to write the block recordeset", "error", err)
-			return err
+			return fmt.Errorf("write block recordset: %w", err)
 		}
 	} else {
 		breader := bytes.NewReader(bytedata)
@@ -78,8 +97,7 @@ func (bga *BlockGenerationAction) Run() error {
 			},
 		})
 		if err != nil {
-			bga.Log("failed to copy the block file to the remote store", "error", err)
-			return err
+			return fmt.Errorf("write block file: %w", err)
 		}
 	}
 	return nil

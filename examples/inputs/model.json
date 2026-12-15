@@ -1,0 +1,6 @@
+{
+    "initial_event_seed": 1000,
+    "initial_realization_seed": 2000,
+    "events_per_realization": 4,
+    "plugins": ["demo"]
+}

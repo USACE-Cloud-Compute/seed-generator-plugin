@@ -2,11 +2,13 @@
 
 # Variables
 BINARY_NAME = seed-generator
-COMMIT = $(shell git describe --tags --always --long)
+GIT = git
+VERSION = $(shell $(GIT) describe --tags --always --dirty 2>/dev/null || echo dev)
+COMMIT = $(or $(VCS_REF),$(shell $(GIT) rev-parse --short HEAD 2>/dev/null || echo unknown))
 DATE = $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 
 # Build flags
-LDFLAGS = -ldflags "-X main.commit=$(COMMIT) -X main.date=$(DATE)"
+LDFLAGS = -ldflags "-X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.builddate=$(DATE)"
 
 # Default target
 all: build

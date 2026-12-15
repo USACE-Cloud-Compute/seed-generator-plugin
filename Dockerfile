@@ -1,39 +1,33 @@
-FROM ghcr.io/usace-cloud-compute/cc-tiledb-base:latest as dev
+FROM golang:1.27.5 AS toolchain
 
-ARG TILEDB_LIB=/usr/local/lib/tiledb
-ARG GO_VERSION=1.23.9
-ARG TARGETARCH
+FROM ubuntu:24.04 AS dev
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git make \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=toolchain /usr/local/go /usr/local/go
+ENV PATH="/usr/local/go/bin:${PATH}" \
+    GOTOOLCHAIN=local \
+    CGO_ENABLED=0
 
-ENV PATH=/go/bin:$PATH
-ENV CGO_LDFLAGS="-L${TILEDB_LIB}/lib"
-ENV CGO_CFLAGS="-I${TILEDB_LIB}/include"
-ENV GOROOT=/go
-ENV GOPATH=/src/go
-
-RUN echo "Building for arch: ${TARGETARCH}" &&\
-    wget https://golang.org/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz -P / &&\
-    tar -xvzf /go${GO_VERSION}.linux-${TARGETARCH}.tar.gz -C /
-
-#-------------
-FROM dev as builder
-
-COPY . /src
-
+FROM dev AS builder
 WORKDIR /src
+COPY go.mod go.sum Makefile main*.go ./
+COPY internal/ internal/
+ARG VCS_REF
+RUN --mount=type=bind,target=/context \
+    GOFLAGS="-mod=readonly -trimpath" make build GIT="git -c safe.directory=/context -C /context" \
+    && printf '%s\n' '{"stores":[],"inputs":[],"outputs":[],"actions":[]}' > /payload
 
-#RUN go build -o seed-generator
-RUN make build
+# Start the actual binary without a shell, shared libraries or cloud credentials.
+FROM scratch AS smoke
+COPY --from=builder /src/seed-generator /app/seed-generator
+COPY --from=builder /payload /check/payload
+ENV CC_STORE_TYPE=FS CC_FSB_ROOT_PATH=/check
+USER 65532:65532
+RUN ["/app/seed-generator"]
 
-#-------------
-FROM ubuntu:24.04 as prod
-
-ARG TILEDB_LIB=/usr/local/lib/tiledb
-ENV LD_LIBRARY_PATH="${TILEDB_LIB}/lib"
-ENV LIBRARY_PATH="${TILEDB_LIB}/lib"
-
-RUN  apt update &&\
-     apt -y install openssl sqlite3 lzma &&\
-     apt -y install curl zip unzip tar
-
-COPY --from=builder /usr/local/lib/tiledb /usr/local/lib/tiledb
-COPY --from=builder /src/seed-generator /app/seed-generator 
+FROM scratch AS prod
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=smoke /app/seed-generator /app/seed-generator
+USER 65532:65532
+CMD ["/app/seed-generator"]

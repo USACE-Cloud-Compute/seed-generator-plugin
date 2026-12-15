@@ -1,0 +1,20 @@
+{
+    "stores": [
+        {"name": "local", "store_type": "FS", "params": {"root": "/model"}}
+    ],
+    "inputs": [],
+    "outputs": [],
+    "actions": [
+        {
+            "name": "block-event-seed-generation",
+            "type": "block-event-seed-generation",
+            "attributes": {
+                "initial_event_seed": 1000,
+                "initial_realization_seed": 2000,
+                "plugins": ["demo"]
+            },
+            "inputs": [{"name": "blockfile", "store_name": "local", "paths": {"default": "inputs/blocks.json"}}],
+            "outputs": [{"name": "seeds", "store_name": "local", "paths": {"default": "output/block-event-seed-generation-{ENV::CC_EVENT_IDENTIFIER}.json"}}]
+        }
+    ]
+}

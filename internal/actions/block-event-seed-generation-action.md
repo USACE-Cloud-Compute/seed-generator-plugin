@@ -32,7 +32,7 @@ This action implements the `cc.ActionRunner` interface and is registered under t
 ### Global
 - No global attributes required
 ---
-### Input Cofiguration
+### Input Configuration
 - Block data from "blockfile" data source
 
 ### Input Data Sources
@@ -44,33 +44,15 @@ This action implements the `cc.ActionRunner` interface and is registered under t
 ### Output Data Sources
 - `seeds` (DataSourceName): Contains computed seed data and has a single **Path** with a key value of **default**
 
-## Configuration Examples
+## Run locally
 
-```json
-{
-  "action": "block-event-seed-generation",
-  "attributes": {
-    "initial_event_seed": 12345,
-    "initial_realization_seed": 67890,
-    "plugins": ["plugin1", "plugin2", "plugin3"]
-  },
-  "inputs": {
-    "blockfile": {
-      "path_key": "default"
-    }
-  },
-  "outputs": {
-    "seeds": {
-      "path_key": "default"
-    }
-  }
-}
-```
+Follow the [Docker quick start](../../README.md#run-locally-with-docker) and select the [block-event-seed-generation payload](../../examples/block-event-seed-generation/payload).
+Set `CC_EVENT_IDENTIFIER` to the event index to process.
 
 ## Outputs
 
 ### Format
-JSON array containing seed information for each block and plugin combination
+One JSON object per invocation with a `seeds` map keyed by plugin name.
 
 ### Data Structures
 the seed information is structured as a map of seedsets.

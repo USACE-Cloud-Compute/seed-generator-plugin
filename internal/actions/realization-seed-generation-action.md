@@ -18,7 +18,7 @@ This action implements the `cc.ActionRunner` interface and is registered under t
 ## Configuration
 
 ### Environment
-- No specific environment variables required
+- The SDK supplies the event index from `CC_EVENT_IDENTIFIER`.
 
 ---
 ### Attributes
@@ -39,38 +39,17 @@ This action implements the `cc.ActionRunner` interface and is registered under t
 ### Output Data Sources
 - `seeds`: Data source for storing generated seed data and has a single path key: **default**
 
-## Configuration Examples
+## Run locally
 
-### Basic Configuration
-```json
-{
-  "action": "realization-seed-generation",
-  "inputs": [
-    {
-      "name": "seedgenerator",
-      "paths": {
-        "default": "conformance/simulations/seed-model.json"
-      },
-      "store_name": "FFRD"
-    }
-  ],
-  
-  "outputs": [
-    {
-      "name": "seeds",
-      "paths": {
-        "default": "conformance/simulations/seeds.json"
-      },
-      "store_name": "FFRD"
-    }
-  ]
-}
-```
+Follow the [Docker quick start](../../README.md#run-locally-with-docker) and select the [realization-seed-generation payload](../../examples/realization-seed-generation/payload).
+The [input model](../../examples/inputs/model.json) supplies two int64 seeds, a positive integer event count per realization and an ordered array of plugin names.
+Define the input and the single output on the payload itself.
+Set `CC_EVENT_IDENTIFIER` to the event index to process.
 
 ## Outputs
 
 ### Format
-JSON array containing seed information for each block and plugin combination
+One JSON object per invocation with a `seeds` map keyed by plugin name.
 
 ### Data Structures
 the seed information is structured as a map of seedsets.
