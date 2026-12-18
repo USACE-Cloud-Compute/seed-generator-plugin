@@ -78,32 +78,47 @@ func TestBlockSeedGrouping(t *testing.T) {
 	if err := json.Unmarshal(encoded, &decoded); err != nil || !reflect.DeepEqual(decoded, all) {
 		t.Fatalf("event configurations changed during JSON round trip: %v", err)
 	}
-	// The per-event and bulk paths advance their random streams differently.
-	// Check the grouping of each path independently for both plugins.
-	single := make([]EventConfiguration, len(all))
-	for i := range single {
-		single[i], err = m.Compute(i+1, blocks)
+	for i, event := range all {
+		single, err := m.Compute(i+1, blocks)
 		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	for name, events := range map[string][]EventConfiguration{"bulk": all, "single": single} {
-		for i, event := range events {
-			for _, plugin := range m.Plugins {
-				seed, ok := event.Seeds[plugin]
-				if !ok {
-					t.Fatalf("%s event %d missing plugin %s", name, i+1, plugin)
-				}
-				if seed.BlockSeed != events[i/2*2].Seeds[plugin].BlockSeed ||
-					seed.RealizationSeed != events[i/4*4].Seeds[plugin].RealizationSeed {
-					t.Errorf("%s event %d plugin %s: inconsistent grouping", name, i+1, plugin)
-				}
+		if !reflect.DeepEqual(single, event) {
+			t.Errorf("event %d: single %v, bulk %v", i+1, single, event)
+		}
+		for _, plugin := range m.Plugins {
+			seed, ok := event.Seeds[plugin]
+			if !ok {
+				t.Fatalf("event %d missing plugin %s", i+1, plugin)
+			}
+			if seed.BlockSeed != all[i/2*2].Seeds[plugin].BlockSeed ||
+				seed.RealizationSeed != all[i/4*4].Seeds[plugin].RealizationSeed {
+				t.Errorf("event %d plugin %s: inconsistent grouping", i+1, plugin)
 			}
 		}
 	}
 	for _, index := range []int{0, 9} {
 		if _, err := m.Compute(index, blocks); err == nil {
 			t.Errorf("expected error for event %d outside blocks", index)
+		}
+	}
+}
+
+func TestSingleBlockSeedsWithEmptyBlock(t *testing.T) {
+	blocks := []Block{
+		{RealizationIndex: 4, BlockEventStart: 11, BlockEventEnd: 11, BlockEventCount: 1},
+		{RealizationIndex: 4, BlockEventStart: 12, BlockEventEnd: 11},
+		{RealizationIndex: 7, BlockEventStart: 12, BlockEventEnd: 13, BlockEventCount: 2},
+	}
+	m := BlockModel{InitialBlockSeed: 97, Plugins: []string{"second", "first"}}
+	all, err := m.ComputeAll(blocks)
+	if err != nil || len(all) != 3 {
+		t.Fatalf("bulk returned %d events, error %v", len(all), err)
+	}
+	for i, want := range all {
+		got, err := m.Compute(11+i, blocks)
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("event %d: got %v, want %v, error %v", 11+i, got, want, err)
 		}
 	}
 }
