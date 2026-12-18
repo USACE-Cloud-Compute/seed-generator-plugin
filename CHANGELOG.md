@@ -17,5 +17,9 @@
 
 ### Fixed
 
+- Align single-event block seeds with bulk generation for every plugin.
+  This changes event, block and realization seeds from `block-event-seed-generation`.
+  Bulk generation and `realization-seed-generation` retain their existing sequences.
+
 - Replaced the test that wrote to a missing fixture directory with checks for realization boundaries and seed grouping.
 - Corrected action configuration examples and seed output descriptions.

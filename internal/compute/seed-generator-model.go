@@ -40,14 +40,20 @@ type BlockModel struct {
 }
 
 func (m BlockModel) Compute(eventIndex int, blocks []Block) (EventConfiguration, error) {
-	blockIndex := 0
-	for _, b := range blocks {
-		blockIndex++ //blocks are numbered incrimentally within each realization, they must be incrimented across realizations for seed advancement
+	// Skip only the groups of draws consumed before this event in ComputeAll.
+	// Block numbers can restart in each realization, so use the slice position.
+	realizationOffset := 0
+	var previous int32
+	for blockOffset, b := range blocks {
+		if b.RealizationIndex > previous {
+			if previous > 0 {
+				realizationOffset++
+			}
+			previous = b.RealizationIndex
+		}
 		if b.ContainsEvent(eventIndex) {
-			realizationNumber := b.RealizationIndex
-			result := createEventConfiguration(int(realizationNumber), blockIndex, eventIndex, m.InitialEventSeed, m.InitialBlockSeed, m.InitialRealizationSeed, m.Plugins)
-			return result, nil
-
+			eventOffset := eventIndex - int(blocks[0].BlockEventStart)
+			return createEventConfiguration(realizationOffset, blockOffset, eventOffset, m.InitialEventSeed, m.InitialBlockSeed, m.InitialRealizationSeed, m.Plugins), nil
 		}
 	}
 	return EventConfiguration{}, errors.New("event index not found in blocks")

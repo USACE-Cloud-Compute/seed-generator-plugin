@@ -48,7 +48,11 @@ Rerunning the same example replaces its output.
 
 For a given plugin, inspect `event_seed`, `block_seed` and `realization_seed` under `seeds.demo`.
 Keep the same action, image, initial seeds, block order and plugin order to reproduce a run.
-Bulk and single-event actions [advance the random streams differently](internal/compute/seed-generator-model.go).
+With the same blocks, initial seeds and ordered plugins, `block-event-seed-generation`
+returns the matching entry from `block-all-seed-generation`. For blocks starting
+at event 1, event N corresponds to array index N−1. Older single-event block
+images skipped one extra group of draws in each stream. Keep the previous
+image to reproduce those seeds. Bulk and realization-only outputs are unchanged.
 
 ## Action reference
 
